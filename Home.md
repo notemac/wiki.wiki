@@ -218,7 +218,7 @@ appcmd set site $Site /limits.maxConnections:$MaxConnections
 appcmd set apppool $AppPool /queueLength:$QueueLength
 appcmd set apppool $AppPool /failure.rapidFailProtection:true
 appcmd set apppool $AppPool /failure.loadBalancerCapabilities:HttpLevel
-appcmd set apppool $AppPool /processModel.shutdownTimeLimit:00:00:30
+appcmd set apppool $AppPool /processModel.shutdownTimeLimit:00:01:00
 appcmd set apppool $AppPool /processModel.pingInterval:00:01:00
 
 # *** START APPLICATION POOL AND SITE ***
