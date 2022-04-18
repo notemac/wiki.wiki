@@ -215,6 +215,7 @@ appcmd set apppool $AppPool /processModel.idleTimeout:00:00:00
 appcmd set apppool $AppPool /processModel.idleTimeoutAction:Suspend
 
 appcmd set site $Site /limits.maxConnections:$MaxConnections
+appcmd set site $Site /limits.connectionTimeout:00:02:00
 appcmd set apppool $AppPool /queueLength:$QueueLength
 appcmd set apppool $AppPool /failure.rapidFailProtection:true
 appcmd set apppool $AppPool /failure.loadBalancerCapabilities:HttpLevel
