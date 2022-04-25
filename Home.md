@@ -206,7 +206,7 @@ appcmd set app $Site_ /preloadEnabled:true
 # Configure <applicationInitialization> for $Site in "applicationHost.config" file.
 # Specify fake request when site/appPool is being initialized.
 appcmd clear config $Site -section:system.webServer/applicationInitialization /commit:apphost
-appcmd set config $Site -section:system.webServer/applicationInitialization /+"[initializationPage='/']" /commit:apphost
+appcmd set config $Site -section:system.webServer/applicationInitialization /+"[initializationPage='/']" /skipManagedModules:"False" /doAppInitAfterRestart:"True" /commit:apphost
 # #######################################
 
 appcmd set apppool $AppPool /startMode:AlwaysRunning
@@ -215,12 +215,13 @@ appcmd set apppool $AppPool /processModel.idleTimeout:00:00:00
 appcmd set apppool $AppPool /processModel.idleTimeoutAction:Suspend
 
 appcmd set site $Site /limits.maxConnections:$MaxConnections
-appcmd set site $Site /limits.connectionTimeout:00:02:00
 appcmd set apppool $AppPool /queueLength:$QueueLength
 appcmd set apppool $AppPool /failure.rapidFailProtection:true
 appcmd set apppool $AppPool /failure.loadBalancerCapabilities:HttpLevel
 appcmd set apppool $AppPool /processModel.shutdownTimeLimit:00:01:00
-appcmd set apppool $AppPool /processModel.pingInterval:00:01:00
+# appcmd set apppool $AppPool /processModel.pingInterval:00:01:00
+# appcmd set apppool $AppPool /processModel.pingResponseTime:00:01:30
+appcmd set apppool $AppPool /processModel.pingingEnabled:false
 
 # *** START APPLICATION POOL AND SITE ***
 appcmd start site $Site
