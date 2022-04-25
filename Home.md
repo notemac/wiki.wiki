@@ -206,7 +206,7 @@ appcmd set app $Site_ /preloadEnabled:true
 # Configure <applicationInitialization> for $Site in "applicationHost.config" file.
 # Specify fake request when site/appPool is being initialized.
 appcmd clear config $Site -section:system.webServer/applicationInitialization /commit:apphost
-appcmd set config $Site -section:system.webServer/applicationInitialization /+"[initializationPage='/']" /skipManagedModules:"False" /doAppInitAfterRestart:"True" /commit:apphost
+appcmd set config $Site -section:system.webServer/applicationInitialization /+"[initializationPage='/fake']" /skipManagedModules:"False" /doAppInitAfterRestart:"True" /commit:apphost
 # #######################################
 
 appcmd set apppool $AppPool /startMode:AlwaysRunning
