@@ -219,8 +219,8 @@ appcmd set apppool $AppPool /queueLength:$QueueLength
 appcmd set apppool $AppPool /failure.rapidFailProtection:true
 appcmd set apppool $AppPool /failure.loadBalancerCapabilities:HttpLevel
 appcmd set apppool $AppPool /processModel.shutdownTimeLimit:00:01:00
-# appcmd set apppool $AppPool /processModel.pingInterval:00:01:00
-# appcmd set apppool $AppPool /processModel.pingResponseTime:00:01:30
+appcmd set apppool $AppPool /processModel.pingInterval:00:01:00
+appcmd set apppool $AppPool /processModel.pingResponseTime:00:01:30
 appcmd set apppool $AppPool /processModel.pingingEnabled:false
 
 # *** START APPLICATION POOL AND SITE ***
