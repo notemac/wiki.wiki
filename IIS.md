@@ -1,3 +1,7 @@
+# Deployment script
+```
+.\IIS_Deploy.ps1 -Username "XXXXXX" -Server "XXX.XXX.XXX.XXX" -Project "C:\repos\TestSolution\TestProject\TestProject.csproj" -LocalPublishFolder "C:\repos\TestSolution\TestProject\bin\Release\publish\" -RemotePublishFolder "C:\inetpub\app\TestProject\" -PublishProfile "ProdProfile" -AppPool "TestProject"
+```
 # Important considerations
 
 * [IIS Thread Pool](https://www.leansentry.com/guide/iis-aspnet-hangs/iis-thread-pool) != CLR Thread Pool
