@@ -56,7 +56,7 @@ param (
     [string]$RemotePublishFolder = "",
     [string]$PublishProfile = "",
     [string]$AppPool = "",
-    [string[]] $BlockedFiles=@("*.exe", "*.dll"),
+    [string[]]$BlockedFiles=@("*.exe", "*.dll"),
     [switch]$Revert,
     [switch]$Clear
 )
@@ -218,10 +218,10 @@ try
     RenameFiles $RemotePublishFolder $BlockedFiles $Server $Session 
     CopyFiles $LocalPublishFolder $RemotePublishFolder $BlockedFiles $Server $Session 
     RecycleAppPool $AppPool $Server $Session
+    Write-Host "DEPLOYMENT SUCCEEDED" -ForegroundColor Green
 }
 finally
 {
-    Write-Host "DEPLOYMENT SUCCEEDED" -ForegroundColor Green
     CloseSession $Server $Session 
 }
 ```
