@@ -6,7 +6,7 @@
 .DESCRIPTION
     Deploy .NET Web App to remote IIS. 
     Required:
-      - PowerShell 7.2 (https://docs.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows?view=powershell-7.2#msi).
+      - PowerShell 7.2 (https://docs.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows?view=powershell-7.2#msi)
 .PARAMETER Server
     Remote server IP address.
 .PARAMETER Username
