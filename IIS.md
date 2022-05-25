@@ -48,12 +48,12 @@
 #>
 
 param (
-    [string]$Server = "",
-    [string]$Username = "",
+    [Parameter(Mandatory)][string]$Server = "",
+    [Parameter(Mandatory)][string]$Username = "",
     [string]$Password = $(Read-Host "Enter password for remote user [${username}]" -MaskInput),
+    [Parameter(Mandatory)][string]$RemotePublishFolder = "",
     [string]$Project = "",
     [string]$LocalPublishFolder = "",
-    [string]$RemotePublishFolder = "",
     [string]$PublishProfile = "",
     [string]$AppPool = "",
     [string[]]$BlockedFiles=@("*.exe", "*.dll"),
@@ -61,11 +61,12 @@ param (
     [switch]$Clear
 )
 
-function DeleteOldFiles([string]$RemotePublishFolder, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
-    Invoke-Command -Session $Session -ScriptBlock {
+function DeleteOldFiles([string]$RemotePublishFolder, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
+    Invoke-Command -Session $Session.Value -ScriptBlock {
         Write-Host "[${Using:Server}] " -NoNewline
         Write-Host "Deleting old files that match '*_iisold' pattern" -ForegroundColor White -BackgroundColor DarkGray
-        $Files = Get-ChildItem $Using:RemotePublishFolder -Include "*_iisold" -Recurse -File | Select $_.FullName
+        $Files = Get-ChildItem $using:RemotePublishFolder -Include "*_iisold" -Recurse -File | Select $_.FullName
         foreach ($File in $Files)
         {
             Write-Host "[${Using:Server}] Deleting ${File}"
@@ -75,46 +76,50 @@ function DeleteOldFiles([string]$RemotePublishFolder, [string]$Server, [System.M
     OnError $Errors $Server $Session
 }
 
-function CloseSession([string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) 
+function CloseSession([string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
 {
-    if ($Session -ne $null)
+    if ($Session.Value -ne $null)
     {
         Write-Host "[localhost >> ${Server}] " -NoNewline
         Write-Host "Closing session to ${Server}" -ForegroundColor Cyan
-        Remove-PSSession -Session $Session
+        Remove-PSSession -Session $Session.Value -ErrorAction Continue
+        $Session.Value = $null
     }
     try
-    {   # Remove sessions created in the current session just to be sure
-        Get-PSSession | Remove-PSSession
+    {   #Remove sessions created in the current session just to be sure
+        Get-PSSession | Remove-PSSession -ErrorAction SilentlyContinue
     }
     catch { }
 }
 
-function ExitScript([System.Management.Automation.Runspaces.PSSession]$Session, [string]$Server) {
-    CloseSession $Server $Session 
+function ExitScript([string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
+    CloseSession $Server $Session
     exit
 }
 
-function OnError([System.Collections.ArrayList]$Errors, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) 
+function OnError([System.Collections.ArrayList]$Errors, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
 {
     if ($Errors.Count -gt 0)
     {
         Write-Host "DEPLOYMENT FAILED" -BackgroundColor DarkRed -ForegroundColor White
-        ExitScript $Session $Server   
+        ExitScript $Server $Session
     }
 }
 
-function CreateSession([string]$Server, [string]$Username, [string]$Password) {
+function CreateSession([string]$Server, [string]$Username, [string]$Password) 
+{
     $SecurePassword = $Password | ConvertTo-SecureString -AsPlainText -Force
     $Credential = New-Object System.Management.Automation.PSCredential -ArgumentList $Username, $SecurePassword
     Write-Host "[localhost >> ${Server}] " -NoNewline
     Write-Host "Creating session to ${Server}" -ForegroundColor Cyan
     $Session = New-PSSession -ComputerName $Server -Credential $Credential -ErrorVariable Errors
-    OnError $Errors $Server $Session
+    OnError $Errors $Server ([ref]$Session)
     return $Session
 }
 
-function PublishProject([string]$Project, [string]$LocalPublishFolder, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
+function PublishProject([string]$Project, [string]$LocalPublishFolder, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
     Write-Host "[localhost] " -NoNewline
     Write-Host "Publishing ${Project} to ${LocalPublishFolder}" -ForegroundColor White -BackgroundColor DarkGray
     $Result = dotnet publish $Project -c Release -o $LocalPublishFolder -p:PublishProfile=$PublishProfile --nologo
@@ -124,32 +129,34 @@ function PublishProject([string]$Project, [string]$LocalPublishFolder, [string]$
         {
             Write-Host $Error -ForegroundColor Red
         }
-        OnError $Result $Session $Server
+        OnError $Result $Server $Session
     }
 }
 
-function RenameFiles([string]$RemotePublishFolder, [string[]]$BlockedFiles, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
+function RenameFiles([string]$RemotePublishFolder, [string[]]$BlockedFiles, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
     Write-Host "[${Server}] " -NoNewline
     Write-Host "Renaming files by adding postfix '_iisold': ${BlockedFiles}" -ForegroundColor White -BackgroundColor DarkGray
-    $Result = Invoke-Command -Session $Session -ScriptBlock {
-        $Files = Get-ChildItem $Using:RemotePublishFolder -Include $Using:BlockedFiles -Recurse -File | Select $_.FullName
+    $Result = Invoke-Command -Session $Session.Value -ScriptBlock {
+        $Files = Get-ChildItem $using:RemotePublishFolder -Include $using:BlockedFiles -Recurse -File | ForEach-Object {$_.FullName}
         foreach ($File in $Files)
         {
             Write-Host "[${Using:Server}] Renaming ${File} to ${File}_iisold"
             Rename-Item -Path $File -NewName "${File}_iisold" -ErrorAction Stop
         }
     } -ErrorVariable Errors
-    OnError $Errors $Server $Session 
+    OnError $Errors $Server $Session
 }
 
-function RevertFiles([string]$RemotePublishFolder, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
+function RevertFiles([string]$RemotePublishFolder, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
     Write-Host "[${Server}] " -NoNewline
     Write-Host "Reverting files by removing postfix '_iisold'" -ForegroundColor White -BackgroundColor DarkGray
-    $Result = Invoke-Command -Session $Session -ScriptBlock {
-        $Files = Get-ChildItem $Using:RemotePublishFolder -Include "*_iisold" -Recurse -File
+    $Result = Invoke-Command -Session $Session.Value -ScriptBlock {
+        $Files = Get-ChildItem $using:RemotePublishFolder -Include "*_iisold" -Recurse -File | ForEach-Object {$_.FullName}
         foreach ($File in $Files)
         {
-            $NewName = $File.FullName.Substring(0, $File.FullName.Length - 7)
+            $NewName = $File.Substring(0, $File.Length - 7)
             if (Test-Path -Path $NewName)
             {
                 Write-Host "[${Using:Server}] Deleting ${NewName}"
@@ -161,68 +168,86 @@ function RevertFiles([string]$RemotePublishFolder, [string]$Server, [System.Mana
     }
 }
 
-function CopyFiles([string]$LocalPublishFolder, [string]$RemotePublishFolder, [string[]]$BlockedFiles, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
+function CopyFiles([string]$LocalPublishFolder, [string]$RemotePublishFolder, [string[]]$BlockedFiles, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
     Write-Host "[localhost >> ${Server}] " -NoNewline
     Write-Host "Copying files from ${LocalPublishFolder} to ${RemotePublishFolder}" -ForegroundColor White -BackgroundColor DarkGray
-    $Files = Get-ChildItem $LocalPublishFolder -Recurse -File | Select $_.FullName
+
+    $Dirs = Get-ChildItem $LocalPublishFolder -Recurse -Directory | ForEach-Object {$_.ToString()}
+    Invoke-Command -Session $Session.Value -ScriptBlock {
+        foreach ($Dir in $using:Dirs)
+        {
+            $NewPath = ($using:RemotePublishFolder + $Dir.Replace($using:LocalPublishFolder, ""))
+            if (-not (Test-Path -Path $NewPath))
+            {
+                Write-Host "[${using:Server}] Creating directory ${NewPath}"
+                New-Item -ItemType "directory" -Path $NewPath -Force -ErrorAction Stop | Out-Null
+            }
+        }
+    } -ErrorVariable Errors
+    OnError $Errors $Server $Session
+
+    $Files = Get-ChildItem $LocalPublishFolder -Recurse -File | ForEach-Object {$_.FullName}
     foreach ($File in $Files)
     {
-        Write-Host "[localhost >> ${Server}] Copying ${File}"
-        Copy-Item -Path $File -Destination $RemotePublishFolder -Force -ToSession $Session -ErrorVariable Errors
+        $NewPath = ($RemotePublishFolder + $File.Replace($LocalPublishFolder, ""))
+        Write-Host "[localhost >> ${Server}] Copying ${File} to ${NewPath}"
+        Copy-Item -Path $File -Destination $NewPath  -Force -ToSession $Session.Value -ErrorVariable Errors
         OnError $Errors $Server $Session 
     }
 }
 
-function RecycleAppPool([string]$AppPool, [string]$Server, [System.Management.Automation.Runspaces.PSSession]$Session) {
-    Invoke-Command -Session $Session -ScriptBlock {
-         $q = Get-IISAppPool $Using:AppPool
-         if ($q.State -eq "Stopped")
+function RecycleAppPool([string]$AppPool, [string]$Server, [ref][System.Management.Automation.Runspaces.PSSession]$Session) 
+{
+    Invoke-Command -Session $Session.Value -ScriptBlock {
+         $Pool = Get-IISAppPool $using:AppPool
+         if ($Pool.State -eq "Stopped")
          {
             Write-Host "[${Using:Server}] " -NoNewline
             Write-Host "Application pool '${Using:AppPool}' is stopped" -ForegroundColor Yellow
             Write-Host "[${Using:Server}] " -NoNewline
             Write-Host "Starting application pool '${Using:AppPool}'" -ForegroundColor Yellow
-            Start-WebAppPool $Using:AppPool
+            Start-WebAppPool $using:AppPool
          }
-         elseif ($q.State -eq "Started")
+         elseif ($Pool.State -eq "Started")
          {
             Write-Host "[${Using:Server}] " -NoNewline
             Write-Host "Application pool '${Using:AppPool}' is running" -ForegroundColor Yellow
             Write-Host "[${Using:Server}] " -NoNewline
             Write-Host "Recycling application pool '${Using:AppPool}'" -ForegroundColor Yellow
-            Restart-WebAppPool $Using:AppPool
+            Restart-WebAppPool $using:AppPool
          }
     } -ErrorVariable Errors
     OnError $Errors $Server $Session
 }
 
-
-$Session = CreateSession $Server $Username $Password
-
-if ($Revert)
-{
-    RevertFiles $RemotePublishFolder $Server $Session 
-    ExitScript $Session $Server
-}
-
-if ($Clear)
-{
-    DeleteOldFiles $RemotePublishFolder $Server $Session 
-    ExitScript $Session $Server
-}
-
+$Session = $null
 try
 {
-    PublishProject $Project $LocalPublishFolder $Server $Session
-    DeleteOldFiles $RemotePublishFolder $Server $Session 
-    RenameFiles $RemotePublishFolder $BlockedFiles $Server $Session 
-    CopyFiles $LocalPublishFolder $RemotePublishFolder $BlockedFiles $Server $Session 
-    RecycleAppPool $AppPool $Server $Session
+    $Session = CreateSession $Server $Username $Password
+
+    if ($Revert)
+    {
+        RevertFiles $RemotePublishFolder $Server ([ref]$Session)
+        ExitScript $Server ([ref]$Session)
+    }
+
+    if ($Clear)
+    {
+        DeleteOldFiles $RemotePublishFolder $Server ([ref]$Session)
+        ExitScript $Server ([ref]$Session) 
+    }
+
+    PublishProject $Project $LocalPublishFolder $Server ([ref]$Session)
+    DeleteOldFiles $RemotePublishFolder $Server ([ref]$Session)
+    RenameFiles $RemotePublishFolder $BlockedFiles $Server ([ref]$Session)
+    CopyFiles $LocalPublishFolder $RemotePublishFolder $BlockedFiles $Server ([ref]$Session)
+    RecycleAppPool $AppPool $Server ([ref]$Session)
     Write-Host "DEPLOYMENT SUCCEEDED" -ForegroundColor Green
 }
 finally
 {
-    CloseSession $Server $Session 
+    CloseSession $Server ([ref]$Session)
 }
 ```
 # Important considerations
