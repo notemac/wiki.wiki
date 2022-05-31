@@ -174,19 +174,21 @@ function CopyFiles([string]$LocalPublishFolder, [string]$RemotePublishFolder, [s
     Write-Host "Copying files from ${LocalPublishFolder} to ${RemotePublishFolder}" -ForegroundColor White -BackgroundColor DarkGray
 
     $Dirs = Get-ChildItem $LocalPublishFolder -Recurse -Directory | ForEach-Object {$_.ToString()}
-    Invoke-Command -Session $Session.Value -ScriptBlock {
-        foreach ($Dir in $using:Dirs)
-        {
-            $NewPath = ($using:RemotePublishFolder + $Dir.Replace($using:LocalPublishFolder, ""))
-            if (-not (Test-Path -Path $NewPath))
+    if ($Dirs.Length -gt 0)
+    {
+        Invoke-Command -Session $Session.Value -ScriptBlock {
+            foreach ($Dir in $using:Dirs)
             {
-                Write-Host "[${using:Server}] Creating directory ${NewPath}"
-                New-Item -ItemType "directory" -Path $NewPath -Force -ErrorAction Stop | Out-Null
+                $NewPath = ($using:RemotePublishFolder + $Dir.Replace($using:LocalPublishFolder, ""))
+                if (-not (Test-Path -Path $NewPath))
+                {
+                    Write-Host "[${using:Server}] Creating directory ${NewPath}"
+                    New-Item -ItemType "directory" -Path $NewPath -Force -ErrorAction Stop | Out-Null
+                }
             }
-        }
-    } -ErrorVariable Errors
-    OnError $Errors $Server $Session
-
+        } -ErrorVariable Errors
+        OnError $Errors $Server $Session
+    }
     $Files = Get-ChildItem $LocalPublishFolder -Recurse -File | ForEach-Object {$_.FullName}
     foreach ($File in $Files)
     {
