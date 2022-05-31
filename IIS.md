@@ -189,6 +189,7 @@ function CopyFiles([string]$LocalPublishFolder, [string]$RemotePublishFolder, [s
         } -ErrorVariable Errors
         OnError $Errors $Server $Session
     }
+
     $Files = Get-ChildItem $LocalPublishFolder -Recurse -File | ForEach-Object {$_.FullName}
     foreach ($File in $Files)
     {
