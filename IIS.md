@@ -40,11 +40,11 @@
 .LINK
     https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_commonparameters?view=powershell-7.2
 .EXAMPLE
-     .\IIS_XDeploy.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -Project "C:\repos\TestSolution\TestProject\TestProject.csproj" -LocalPublishFolder "C:\repos\TestSolution\TestProject\bin\Release\publish\" -RemotePublishFolder "C:\inetpub\app\TestProject\" -PublishProfile "ProdProfile" -AppPool "TestProject" -BlockedFiles "*.exe","*.dll"
+     .\XDeploy-IIS.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -Project "C:\repos\TestSolution\TestProject\TestProject.csproj" -LocalPublishFolder "C:\repos\TestSolution\TestProject\bin\Release\publish\" -RemotePublishFolder "C:\inetpub\app\TestProject\" -PublishProfile "ProdProfile" -AppPool "TestProject" -BlockedFiles "*.exe","*.dll"
 .EXAMPLE
-     .\IIS_XDeploy.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -RemotePublishFolder "C:\inetpub\app\TestProject\" -Revert
+     .\XDeploy-IIS.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -RemotePublishFolder "C:\inetpub\app\TestProject\" -Revert
 .EXAMPLE
-     .\IIS_XDeploy.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -RemotePublishFolder "C:\inetpub\app\TestProject\" -Clear
+     .\XDeploy-IIS.ps1 -Server "XXX.XXX.XXX.XXX" -Username "XXXXXX" [-Password "XXXXXX"] -RemotePublishFolder "C:\inetpub\app\TestProject\" -Clear
 #>
 
 param (
@@ -189,7 +189,7 @@ function CopyFiles([string]$LocalPublishFolder, [string]$RemotePublishFolder, [s
         } -ErrorVariable Errors
         OnError $Errors $Server $Session
     }
-
+    
     $Files = Get-ChildItem $LocalPublishFolder -Recurse -File | ForEach-Object {$_.FullName}
     foreach ($File in $Files)
     {
