@@ -1,3 +1,7 @@
+# Windows
+#### Win + X, A
+> Opens Windows Terminal as Administrator.
+
 # Visual Studio
 #### Alt + Shift + [
 > Jump to top of the method/class.
